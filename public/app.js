@@ -313,6 +313,7 @@
     let fileName = '';
     let p2pTimeout = null;
     let isP2PConnected = false;
+    let peerPresent = false; // signaling-level presence; P2P/relay state is meaningless without it
     let turnstileToken = null;
     let wsReconnectAttempts = 0;
     let wsReconnectTimeout = null;
@@ -995,10 +996,12 @@
       switch (data.type) {
         case 'connected':
           sessionId = data.sessionId;
+          peerPresent = data.peersCount > 0;
           console.log('My session:', sessionId);
           break;
           
         case 'peer-joined':
+          peerPresent = true;
           updateStatusBadge('connecting', 'Connecting...');
           statusText.textContent = 'Peer connected. Establishing connection';
           showToast('Peer joined');
@@ -1039,6 +1042,10 @@
           break;
 
         case 'peer-left':
+          peerPresent = false;
+          isP2PConnected = false;
+          if (p2pTimeout) clearTimeout(p2pTimeout);
+          if (pc) { pc.onconnectionstatechange = null; pc.close(); pc = null; }
           updateStatusBadge('waiting', 'Waiting for peer...');
           statusText.textContent = 'Peer disconnected';
           roomCodeEl.classList.remove('connected');
@@ -1289,6 +1296,7 @@
     }
     
     function handleP2PFailure() {
+      if (!peerPresent) return; // peer is gone; don't claim relay
       console.log('☁️ Switching to Cloud Relay');
       isP2PConnected = false;
       updateStatusBadge('relay', 'Cloud Relay Active');
