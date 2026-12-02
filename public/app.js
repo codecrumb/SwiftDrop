@@ -1006,12 +1006,12 @@
           statusText.textContent = 'Peer connected. Establishing connection';
           showToast('Peer joined');
 
-          if (isSender) {
-            // Update button to gray/clickable state (allows skipping P2P)
-            updateSendButton('connecting');
-            // Start P2P connection with timeout
-            await initiatePeerConnection();
-          }
+          // The peer already in the room always offers (it alone gets peer-joined),
+          // regardless of send/receive mode, so a rejoin works from either side.
+          // Update button to gray/clickable state (allows skipping P2P)
+          updateSendButton('connecting');
+          // Start P2P connection with timeout
+          await initiatePeerConnection();
           break;
           
         case 'offer':
